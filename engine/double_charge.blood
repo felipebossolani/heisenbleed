@@ -1,0 +1,64 @@
+namespace heisenbleed.double_charge
+
+// Every actor is one attempt at the same payment. Attempt B only starts once A has timed out, and a
+// request that timed out is still on its way: the server may handle it later.
+//
+// broken                                  fixed
+//   1  send(charge 100)                     1  send(charge 100, key)
+//   2  server: charged += 100               2  server: if key is new: charged += 100
+//   3  answer arrives: done                 3  answer arrives: done
+//   4  timeout: try again                   4  timeout: try again with the same key
+
+const CHARGED: u64 = 0
+const KEY_SEEN: u64 = 1
+
+const WAITING: u8 = 0
+const SENT: u8 = 1
+const HANDLED: u8 = 2
+const ANSWERED: u8 = 3
+const GAVE_UP: u8 = 4
+const GAVE_UP_HANDLED: u8 = 5
+
+const AMOUNT: i32 = 100
+
+pub fn next(m: heisenbleed.Machine, s: heisenbleed.State, a: heisenbleed.Action) -> Option<heisenbleed.State> {
+    let phase = s.phase[a.actor.to_u64()]
+    match a.line {
+        1 if phase == WAITING && may_send(s, a.actor) => .Some(s.at(a.actor, SENT)),
+        2 if phase == SENT => .Some(handle(m, s).at(a.actor, HANDLED)),
+        2 if phase == GAVE_UP => .Some(handle(m, s).at(a.actor, GAVE_UP_HANDLED)),
+        3 if phase == HANDLED => .Some(s.at(a.actor, ANSWERED)),
+        4 if phase == SENT && a.actor + 1 < m.actors => .Some(s.at(a.actor, GAVE_UP)),
+        4 if phase == HANDLED && a.actor + 1 < m.actors => .Some(s.at(a.actor, GAVE_UP_HANDLED)),
+        _ => .None,
+    }
+}
+
+/// The first attempt starts freely; each retry waits for the attempt before it to time out.
+priv fn may_send(s: heisenbleed.State, actor: u8) -> bool {
+    if actor == 0 { return true }
+    let before = s.phase[actor.to_u64() - 1]
+    before == GAVE_UP || before == GAVE_UP_HANDLED
+}
+
+/// The server handles one request.
+priv fn handle(m: heisenbleed.Machine, s: heisenbleed.State) -> heisenbleed.State {
+    if !m.fixed { return s.with(CHARGED, s.shared[CHARGED] + AMOUNT) }
+    if s.shared[KEY_SEEN] == 1 { return s }
+    s.with(CHARGED, s.shared[CHARGED] + AMOUNT).with(KEY_SEEN, 1)
+}
+
+pub fn holds(s: heisenbleed.State) -> bool { s.shared[CHARGED] <= AMOUNT }
+
+pub fn succeeded(m: heisenbleed.Machine, s: heisenbleed.State) -> bool {
+    s.shared[CHARGED] == AMOUNT && s.count(m.actors, ANSWERED) == 1
+}
+
+pub fn line_of(phase: u8) -> u8 {
+    match phase {
+        0 => 1,
+        1 | 4 => 2,
+        2 => 3,
+        _ => 0,
+    }
+}

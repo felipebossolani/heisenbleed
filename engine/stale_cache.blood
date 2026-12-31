@@ -1,0 +1,97 @@
+namespace heisenbleed.stale_cache
+
+// Actor B writes a new value; every other actor is a reader that fills the cache on a miss.
+//
+// reader, broken                  reader, fixed
+//   1  if cached: return it         1  if cached: return it
+//   2  value = db.read()            2  value, v = db.read(), cache.version
+//   3  cache.set(value)             3  if cache.version == v: cache.set(value)
+//
+// writer, broken                  writer, fixed
+//   1  db.write(new)                1  db.write(new)
+//   2  cache.delete()               2  cache.delete(), cache.version += 1
+
+const DB: u64 = 0
+const CACHE: u64 = 1
+const VERSION: u64 = 2
+
+const EMPTY: i32 = 0
+const OLD: i32 = 1
+const NEW: i32 = 2
+
+const WRITER: u8 = 1
+const WRITTEN: u8 = 1
+const WRITER_DONE: u8 = 2
+
+const START: u8 = 0
+const MISSED: u8 = 1
+/// Holds the old value, read at version 0.
+const HAS_OLD: u8 = 2
+/// Holds the new value, read at version 0.
+const HAS_NEW: u8 = 3
+/// Holds the new value, read at version 1.
+const HAS_NEW_LATE: u8 = 4
+const READER_DONE: u8 = 5
+
+pub fn start() -> heisenbleed.State {
+    let s = heisenbleed.State {}
+    s.with(DB, OLD)
+}
+
+pub fn next(m: heisenbleed.Machine, s: heisenbleed.State, a: heisenbleed.Action) -> Option<heisenbleed.State> {
+    if a.actor == WRITER { write(m, s, a.line) } else { read(m, s, a) }
+}
+
+priv fn write(m: heisenbleed.Machine, s: heisenbleed.State, line: u8) -> Option<heisenbleed.State> {
+    let phase = s.phase[WRITER.to_u64()]
+    match line {
+        1 if phase == 0 => .Some(s.at(WRITER, WRITTEN).with(DB, NEW)),
+        2 if phase == WRITTEN => {
+            let cleared = s.at(WRITER, WRITER_DONE).with(CACHE, EMPTY)
+            .Some(if m.fixed { cleared.with(VERSION, 1) } else { cleared })
+        },
+        _ => .None,
+    }
+}
+
+priv fn read(m: heisenbleed.Machine, s: heisenbleed.State, a: heisenbleed.Action) -> Option<heisenbleed.State> {
+    let phase = s.phase[a.actor.to_u64()]
+    match a.line {
+        1 if phase == START => .Some(s.at(a.actor, if s.shared[CACHE] == EMPTY { MISSED } else { READER_DONE })),
+        2 if phase == MISSED => .Some(s.at(a.actor, held(s))),
+        3 if phase >= HAS_OLD && phase <= HAS_NEW_LATE => {
+            let done = s.at(a.actor, READER_DONE)
+            let version: i32 = if phase == HAS_NEW_LATE { 1 } else { 0 }
+            if m.fixed && s.shared[VERSION] != version { return .Some(done) }
+            .Some(done.with(CACHE, if phase == HAS_OLD { OLD } else { NEW }))
+        },
+        _ => .None,
+    }
+}
+
+/// The phase that remembers what a reader just read, and at which version.
+priv fn held(s: heisenbleed.State) -> u8 {
+    if s.shared[DB] == OLD { return HAS_OLD }
+    if s.shared[VERSION] == 1 { HAS_NEW_LATE } else { HAS_NEW }
+}
+
+/// Once the writer has invalidated the cache, the old value must never be in it again.
+pub fn holds(s: heisenbleed.State) -> bool {
+    !(s.phase[WRITER.to_u64()] == WRITER_DONE && s.shared[CACHE] == OLD)
+}
+
+pub fn succeeded(m: heisenbleed.Machine, s: heisenbleed.State) -> bool {
+    s.shared[CACHE] == NEW
+        && s.phase[WRITER.to_u64()] == WRITER_DONE
+        && s.count(m.actors, READER_DONE) == m.actors - 1
+}
+
+pub fn line_of(actor: u8, phase: u8) -> u8 {
+    if actor == WRITER { return if phase == WRITER_DONE { 0 } else { phase + 1 } }
+    match phase {
+        0 => 1,
+        1 => 2,
+        5 => 0,
+        _ => 3,
+    }
+}

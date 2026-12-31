@@ -1,0 +1,64 @@
+namespace heisenbleed.lost_job
+
+// Every actor is a worker on a queue that holds one job. A crash can strike a worker that holds the
+// job, but at least one worker always survives. The queue hands a job out again when the worker that
+// took it dies before acknowledging it.
+//
+// broken                        fixed
+//   1  job = queue.take()         1  job = queue.take()
+//   2  queue.ack(job)             2  if job not done yet: do(job)
+//   3  do(job)                    3  queue.ack(job)
+//   4  crash                      4  crash
+
+const JOB: u64 = 0
+const TIMES_DONE: u64 = 1
+
+const QUEUED: i32 = 0
+const TAKEN: i32 = 1
+const ACKED: i32 = 2
+
+const IDLE: u8 = 0
+const HAS_JOB: u8 = 1
+/// Broken: acknowledged, about to do the job. Fixed: did the job, about to acknowledge it.
+const HALFWAY: u8 = 2
+const FINISHED: u8 = 3
+const CRASHED: u8 = 4
+
+pub fn next(m: heisenbleed.Machine, s: heisenbleed.State, a: heisenbleed.Action) -> Option<heisenbleed.State> {
+    let phase = s.phase[a.actor.to_u64()]
+    match a.line {
+        1 if phase == IDLE && s.shared[JOB] == QUEUED => .Some(s.at(a.actor, HAS_JOB).with(JOB, TAKEN)),
+        2 if phase == HAS_JOB => {
+            let after = s.at(a.actor, HALFWAY)
+            .Some(if m.fixed { do_once(after) } else { after.with(JOB, ACKED) })
+        },
+        3 if phase == HALFWAY => {
+            let after = s.at(a.actor, FINISHED)
+            .Some(if m.fixed { after.with(JOB, ACKED) } else { after.with(TIMES_DONE, s.shared[TIMES_DONE] + 1) })
+        },
+        4 if (phase == HAS_JOB || phase == HALFWAY) && s.count(m.actors, CRASHED) + 1 < m.actors => {
+            let after = s.at(a.actor, CRASHED)
+            .Some(if s.shared[JOB] == TAKEN { after.with(JOB, QUEUED) } else { after })
+        },
+        _ => .None,
+    }
+}
+
+/// The idempotent handler: a second delivery finds the job done and changes nothing.
+priv fn do_once(s: heisenbleed.State) -> heisenbleed.State {
+    if s.shared[TIMES_DONE] == 0 { s.with(TIMES_DONE, 1) } else { s }
+}
+
+/// The job runs at most once, and an acknowledged job was done or still has a worker on it.
+pub fn holds(m: heisenbleed.Machine, s: heisenbleed.State) -> bool {
+    let lost = s.shared[JOB] == ACKED && s.shared[TIMES_DONE] == 0 && s.count(m.actors, HALFWAY) == 0
+    !lost && s.shared[TIMES_DONE] <= 1
+}
+
+pub fn succeeded(s: heisenbleed.State) -> bool {
+    s.shared[JOB] == ACKED && s.shared[TIMES_DONE] == 1
+}
+
+pub fn line_of(phase: u8) -> u8 {
+    if phase <= HALFWAY { phase + 1 } else { 0 }
+}

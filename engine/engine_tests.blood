@@ -1,0 +1,161 @@
+namespace heisenbleed
+
+const LIMIT: u64 = 20_000
+
+priv const BUGS: [Bug; 5] = [.DoubleSpend, .DoubleCharge, .Deadlock, .StaleCache, .LostJob]
+
+priv fn machines(fixed: bool) -> Vec<Machine> {
+    let out: Vec<Machine> = []
+    for bug in BUGS {
+        for actors in MIN_ACTORS..=MAX_ACTORS { out.push(Machine { bug, fixed, actors }) }
+    }
+    out
+}
+
+/// What a breadth-first search written without `verify`, `Graph` or `Report` finds.
+priv struct Search {
+    priv states: u64
+    priv edges: u64
+    /// Fewest steps to a broken state.
+    priv bug_at: Option<u64>
+}
+
+priv fn search(m: Machine) -> Search {
+    let seen: Map<State, bool> = Map.new()
+    let layer: Vec<State> = [m.start()]
+    let out = Search { states: 1, edges: 0, bug_at: .None }
+    seen.insert(m.start(), true)
+    let distance: u64 = 0
+    while layer.len() > 0 {
+        let below: Vec<State> = []
+        for s in layer {
+            let ways: u64 = 0
+            for actor in 0..m.actors {
+                for line in 1..=MAX_LINES {
+                    if m.next(s, Action { actor, line }) is .Some(after) {
+                        ways += 1
+                        if !seen.contains(after) {
+                            seen.insert(after, true)
+                            below.push(after)
+                        }
+                    }
+                }
+            }
+            out.edges += ways
+            let broken = if m.bug is .Deadlock { ways == 0 } else { !m.holds(s) }
+            if broken && out.bug_at.is_none() { out.bug_at = .Some(distance) }
+        }
+        out.states += below.len()
+        layer = below
+        distance += 1
+    }
+    out
+}
+
+test "every broken version is violated and its path really reaches the bug" {
+    for m in machines(false) {
+        let r = run(m, LIMIT)
+        assert r.verdict == VIOLATED
+        assert r.witness.len() > 0
+        let s = m.start()
+        for i in 0..r.witness.len() {
+            // Nothing is broken before the last step.
+            assert m.holds(s)
+            let act = r.graph.edges[r.witness[i].to_u64()].act
+            let assert .Some(after) = m.next(s, act)
+            s = after
+        }
+        if m.bug is .Deadlock {
+            for actor in 0..m.actors {
+                for line in 1..=MAX_LINES { assert m.next(s, Action { actor, line }).is_none() }
+            }
+            assert !m.succeeded(s)
+        } else {
+            assert !m.holds(s)
+        }
+    }
+}
+
+test "every fixed version is proved for every number of actors" {
+    for m in machines(true) {
+        let r = run(m, LIMIT)
+        assert r.verdict == PROVED
+        assert r.proved_states == r.graph.states.len()
+        assert r.witness.len() == 0
+        for i in 0..r.graph.states.len() { assert !r.is_broken(i) }
+    }
+}
+
+test "every version can still finish its job" {
+    for fixed in [true, false] {
+        for m in machines(fixed) {
+            let r = run(m, LIMIT)
+            assert r.finish.len() > 0
+            let s = m.start()
+            for e in r.finish {
+                let assert .Some(after) = m.next(s, r.graph.edges[e.to_u64()].act)
+                s = after
+            }
+            assert m.succeeded(s)
+        }
+    }
+}
+
+test "states, edges and shortest path match an independent search" {
+    for fixed in [true, false] {
+        for m in machines(fixed) {
+            let r = run(m, LIMIT)
+            let other = search(m)
+            assert r.complete
+            assert r.graph.states.len() == other.states
+            assert r.graph.edges.len() == other.edges
+            match other.bug_at {
+                .Some(steps) => { assert r.witness.len() == steps },
+                .None => { assert r.verdict == PROVED },
+            }
+        }
+    }
+}
+
+test "the same input gives the same report" {
+    for fixed in [true, false] {
+        for m in machines(fixed) { assert run(m, LIMIT).encode() == run(m, LIMIT).encode() }
+    }
+}
+
+test "every layer is a full row of evenly spaced, distinct places" {
+    for m in machines(false) {
+        let r = run(m, LIMIT)
+        let taken: Map<(u32, u32), bool> = Map.new()
+        for i in 0..r.graph.states.len() {
+            let width = r.layout.widths[r.graph.depth[i].to_u64()]
+            let order = r.layout.order[i]
+            assert order < width
+            let place = (r.graph.depth[i], order)
+            assert !taken.contains(place)
+            taken.insert(place, true)
+            assert r.layout.x[i].to_i64() == (2 * order.to_i64() + 1 - width.to_i64()) * 500
+        }
+    }
+}
+
+test "a walk that hits its limit is never a proof" {
+    for m in machines(true) {
+        let r = run(m, 3)
+        assert r.verdict == BOUNDED
+        assert r.proved_states == 0
+        assert !r.complete
+    }
+}
+
+test "the export refuses bad input and still gives a header to a short buffer" {
+    let out: [i32; 16] = [0; 16]
+    assert hb_run(9, 0, 2, 100, mut out) == BAD_INPUT
+    assert hb_run(0, 0, 1, 100, mut out) == BAD_INPUT
+    assert hb_run(0, 0, 5, 100, mut out) == BAD_INPUT
+    assert hb_run(0, 0, 2, 0, mut out) == BAD_INPUT
+    let length = hb_run(0, 0, 2, 100, mut out)
+    assert length > 16
+    assert out[0] == FORMAT
+    assert out[1] == VIOLATED
+}

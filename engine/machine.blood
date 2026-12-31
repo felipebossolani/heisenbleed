@@ -1,0 +1,149 @@
+namespace heisenbleed
+
+/// The bugs this engine knows, in the order the page lists them.
+@derive(Copy, Eq)
+pub enum Bug {
+    DoubleSpend,
+    DoubleCharge,
+    Deadlock,
+    StaleCache,
+    LostJob,
+}
+
+pub const MIN_ACTORS: u8 = 2
+pub const MAX_ACTORS: u8 = 4
+
+/// The longest pseudocode program any actor runs.
+pub const MAX_LINES: u8 = 4
+
+/// One state of any model: where each actor is in its program, and the variables they share. What a
+/// phase or a shared slot means is written at the top of each model's file.
+@derive(Copy, Eq, Hash)
+pub struct State {
+    pub phase: [u8; 4] = [0, 0, 0, 0]
+    pub shared: [i32; 3] = [0, 0, 0]
+}
+
+/// One actor runs one line of its pseudocode. Lines count from 1, exactly as the page shows them.
+@derive(Copy, Eq)
+pub struct Action {
+    pub actor: u8
+    pub line: u8
+}
+
+/// One bug, in one version, with a number of actors.
+@derive(Copy, Eq)
+pub struct Machine {
+    pub bug: Bug
+    pub fixed: bool
+    pub actors: u8
+    /// Whether `check` reports the invariant. Off to walk past a violation and draw the full graph.
+    pub guarded: bool = true
+}
+
+pub fn Bug.from_code(code: u32) -> Option<Bug> {
+    match code {
+        0 => .Some(.DoubleSpend),
+        1 => .Some(.DoubleCharge),
+        2 => .Some(.Deadlock),
+        3 => .Some(.StaleCache),
+        4 => .Some(.LostJob),
+        _ => .None,
+    }
+}
+
+pub fn Machine.start(m: Machine) -> State {
+    match m.bug {
+        .StaleCache => stale_cache.start(),
+        .DoubleSpend => double_spend.start(),
+        .DoubleCharge | .Deadlock | .LostJob => State {},
+    }
+}
+
+/// The state after `a`, or `.None` when that line cannot run now. This is the only definition of
+/// what is legal: `actions` offers every line and this function refuses the ones that cannot run.
+pub fn Machine.next(m: Machine, s: State, a: Action) -> Option<State> {
+    if a.actor >= m.actors { return .None }
+    match m.bug {
+        .DoubleSpend => double_spend.next(m, s, a),
+        .DoubleCharge => double_charge.next(m, s, a),
+        .Deadlock => deadlock.next(m, s, a),
+        .StaleCache => stale_cache.next(m, s, a),
+        .LostJob => lost_job.next(m, s, a),
+    }
+}
+
+/// The safety invariant. Deadlock has none here: the explorer finds it as a state with no next step.
+pub fn Machine.holds(m: Machine, s: State) -> bool {
+    match m.bug {
+        .DoubleSpend => double_spend.holds(s),
+        .DoubleCharge => double_charge.holds(s),
+        .Deadlock => true,
+        .StaleCache => stale_cache.holds(s),
+        .LostJob => lost_job.holds(m, s),
+    }
+}
+
+/// Whether the system did the job it exists for. A fix that blocks everything never gets here.
+pub fn Machine.succeeded(m: Machine, s: State) -> bool {
+    match m.bug {
+        .DoubleSpend => double_spend.succeeded(m, s),
+        .DoubleCharge => double_charge.succeeded(m, s),
+        .Deadlock => deadlock.succeeded(m, s),
+        .StaleCache => stale_cache.succeeded(m, s),
+        .LostJob => lost_job.succeeded(s),
+    }
+}
+
+/// The pseudocode line `actor` stands at, or 0 when it has nothing left to run.
+pub fn Machine.line_of(m: Machine, s: State, actor: u8) -> u8 {
+    let phase = s.phase[actor.to_u64()]
+    match m.bug {
+        .DoubleSpend => double_spend.line_of(phase),
+        .DoubleCharge => double_charge.line_of(phase),
+        .Deadlock => deadlock.line_of(phase),
+        .StaleCache => stale_cache.line_of(actor, phase),
+        .LostJob => lost_job.line_of(phase),
+    }
+}
+
+/// `s` with `actor` moved to `phase`.
+pub fn State.at(s: State, actor: u8, phase: u8) -> State {
+    let out = s
+    out.phase[actor.to_u64()] = phase
+    out
+}
+
+/// `s` with one shared variable set.
+pub fn State.with(s: State, slot: u64, value: i32) -> State {
+    let out = s
+    out.shared[slot] = value
+    out
+}
+
+/// How many of the first `actors` actors are in `phase`.
+pub fn State.count(s: State, actors: u8, phase: u8) -> u8 {
+    let n: u8 = 0
+    for i in 0..actors.to_u64() {
+        if s.phase[i] == phase { n += 1 }
+    }
+    n
+}
+
+impl verify.Model<State, Action> for Machine {
+    fn init(m: Self, mut out: Vec<State>) { out.push(m.start()) }
+
+    fn actions(m: Self, _s: State, mut out: Vec<Action>) {
+        for actor in 0..m.actors {
+            for line in 1..=MAX_LINES { out.push(Action { actor, line }) }
+        }
+    }
+
+    fn step(m: Self, s: State, a: Action) -> Option<State> { m.next(s, a) }
+
+    fn check(m: Self, s: State, mut broken: Vec<verify.FailureId>) {
+        if m.guarded && !m.holds(s) {
+            broken.push(verify.FailureId.invariant("state", .Custom("invariant")))
+        }
+    }
+}

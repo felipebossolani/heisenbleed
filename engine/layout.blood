@@ -1,0 +1,88 @@
+namespace heisenbleed
+
+/// Horizontal room between two neighbours in a layer.
+pub const SPACING: i64 = 1000
+
+/// How many times the ordering looks at the layer above and then at the layer below.
+const SWEEPS: u64 = 6
+
+/// Where each state goes: its layer is its distance from the start, and `x` is centred on 0.
+pub struct Layout {
+    pub x: Vec<i32>
+    /// Position in its layer, from the left.
+    pub order: Vec<u32>
+    /// How many states each layer holds.
+    pub widths: Vec<u32>
+}
+
+@derive(Copy)
+priv struct Ranked {
+    priv key: i64
+    priv order: u32
+    priv id: u32
+}
+
+/// Orders every layer by the average position of its neighbours (Sugiyama's barycentre heuristic).
+/// Integers only and ties keep their order, so the same graph always gets the same picture.
+pub fn Layout.of(g: Graph) -> Layout {
+    let n = g.states.len()
+    let layers: Vec<Vec<u32>> = []
+    for i in 0..n {
+        let d = g.depth[i].to_u64()
+        while layers.len() <= d { layers.push([]) }
+        layers[d].push(i.to_u32())
+    }
+    let x: Vec<i64> = Vec.filled(n, 0)
+    for layer in layers { place(layer, mut x) }
+    for _ in 0..SWEEPS {
+        sweep(g, mut layers, mut x, true)
+        sweep(g, mut layers, mut x, false)
+    }
+    let order: Vec<u32> = Vec.filled(n, 0)
+    let widths: Vec<u32> = []
+    for layer in layers {
+        widths.push(layer.len().to_u32())
+        for i in 0..layer.len() { order[layer[i].to_u64()] = i.to_u32() }
+    }
+    let out: Vec<i32> = []
+    for v in x { out.push(v.to_i32()) }
+    Layout { x: out, order, widths }
+}
+
+/// Spreads a layer evenly around 0.
+priv fn place(layer: Vec<u32>, mut x: Vec<i64>) {
+    let n = layer.len().to_i64()
+    for i in 0..layer.len() {
+        x[layer[i].to_u64()] = (2 * i.to_i64() + 1 - n) * (SPACING / 2)
+    }
+}
+
+/// Reorders each layer by its neighbours in the layer above (`down`) or below.
+priv fn sweep(g: Graph, mut layers: Vec<Vec<u32>>, mut x: Vec<i64>, down: bool) {
+    let count = layers.len()
+    for step in 1..count {
+        let d = if down { step } else { count - 1 - step }
+        let sum: Map<u32, (i64, i64)> = Map.new()
+        for e in g.edges {
+            let (id, other) = if down { (e.to, e.from) } else { (e.from, e.to) }
+            if g.depth[id.to_u64()].to_u64() != d { continue }
+            if g.depth[e.to.to_u64()] != g.depth[e.from.to_u64()] + 1 { continue }
+            let (total, seen) = sum.get_cloned(id) ?? (0, 0)
+            sum.insert(id, (total + x[other.to_u64()], seen + 1))
+        }
+        let ranked: Vec<Ranked> = []
+        for i in 0..layers[d].len() {
+            let id = layers[d][i]
+            let key = match sum.get_cloned(id) {
+                .Some((total, seen)) => total / seen,
+                .None => x[id.to_u64()],
+            }
+            ranked.push(Ranked { key, order: i.to_u32(), id })
+        }
+        ranked.sort_by { a, b => if a.key == b.key { a.order.cmp(b.order) } else { a.key.cmp(b.key) } }
+        let layer: Vec<u32> = []
+        for r in ranked { layer.push(r.id) }
+        place(layer, mut x)
+        layers[d] = layer
+    }
+}

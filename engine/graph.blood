@@ -1,0 +1,101 @@
+namespace heisenbleed
+
+/// One transition between two states, by their index in the graph.
+@derive(Copy, Eq)
+pub struct Edge {
+    pub from: u32
+    pub to: u32
+    pub act: Action
+}
+
+/// Marks the start, which no edge leads to first.
+pub const NO_EDGE: u32 = 4_294_967_295
+
+/// Every reachable state and every transition between them. State 0 is the start, and states are in
+/// breadth-first order, so `depth` never decreases along `states`.
+pub struct Graph {
+    pub states: Vec<State>
+    pub edges: Vec<Edge>
+    /// Fewest steps from the start.
+    pub depth: Vec<u32>
+    /// The edge that first reached each state: following them back gives a shortest path.
+    pub arrival: Vec<u32>
+    /// States with no way out.
+    pub stuck: Vec<bool>
+}
+
+/// Rebuilds the transitions of `space` by running the model's own actions on each of its states.
+/// Successors outside `space` are skipped, which only happens when the walk hit its state limit.
+pub fn Graph.of(m: Machine, space: verify.Space<State, Action, verify.Exact<Machine, State>>) -> Graph {
+    let states: Vec<State> = []
+    let index: Map<State, u32> = Map.new()
+    for i in 0..space.states_len() {
+        if space.get_cloned(i) is .Some(s) {
+            index.insert(s, i.to_u32())
+            states.push(s)
+        }
+    }
+    let n = states.len()
+    let depth: Vec<u32> = Vec.filled(n, 0)
+    let arrival: Vec<u32> = Vec.filled(n, NO_EDGE)
+    let stuck: Vec<bool> = Vec.filled(n, true)
+    let edges: Vec<Edge> = []
+    let acts: Vec<Action> = []
+    for i in 0..n {
+        acts.clear()
+        verify.Model.actions(m, states[i], mut acts)
+        for act in acts {
+            if m.next(states[i], act) is .Some(after) {
+                stuck[i] = false
+                if index.get_cloned(after) is .Some(to) {
+                    if to != 0 && arrival[to.to_u64()] == NO_EDGE {
+                        arrival[to.to_u64()] = edges.len().to_u32()
+                        depth[to.to_u64()] = depth[i] + 1
+                    }
+                    edges.push(Edge { from: i.to_u32(), to, act })
+                }
+            }
+        }
+    }
+    Graph { states, edges, depth, arrival, stuck }
+}
+
+/// The edges of a shortest path from the start to `target`, in order.
+pub fn Graph.path_to(g: Graph, target: u64) -> Vec<u32> {
+    let back: Vec<u32> = []
+    let at = target
+    while g.arrival[at] != NO_EDGE {
+        let edge = g.arrival[at]
+        back.push(edge)
+        at = g.edges[edge.to_u64()].from.to_u64()
+    }
+    back.reverse()
+    back
+}
+
+/// The edges `steps` follows from the start, or `.None` if the graph has no such path.
+pub fn Graph.follow(g: Graph, steps: Vec<Action>) -> Option<Vec<u32>> {
+    let path: Vec<u32> = []
+    let at: u32 = 0
+    for act in steps {
+        let edge = find_edge(g, at, act)?
+        path.push(edge)
+        at = g.edges[edge.to_u64()].to
+    }
+    .Some(path)
+}
+
+/// Edges are grouped by `from` in ascending order, so a binary search finds the group.
+priv fn find_edge(g: Graph, from: u32, act: Action) -> Option<u32> {
+    let lo: u64 = 0
+    let hi = g.edges.len()
+    while lo < hi {
+        let mid = (lo + hi) / 2
+        if g.edges[mid].from < from { lo = mid + 1 } else { hi = mid }
+    }
+    while lo < g.edges.len() && g.edges[lo].from == from {
+        if g.edges[lo].act == act { return .Some(lo.to_u32()) }
+        lo += 1
+    }
+    .None
+}

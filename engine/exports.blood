@@ -1,0 +1,16 @@
+namespace heisenbleed
+
+pub const BAD_INPUT: i32 = -1
+
+/// Explores one model and writes the encoded report to `out`. Returns the full length in integers,
+/// writing only what fits, or `BAD_INPUT`. A caller with a short buffer still gets the header.
+@export("hb_run")
+pub fn hb_run(bug: u32, fixed: u32, actors: u32, max_states: u32, mut out: [i32]) -> i32 {
+    let .Some(known) = Bug.from_code(bug) else { return BAD_INPUT }
+    if actors < MIN_ACTORS || actors > MAX_ACTORS || max_states == 0 { return BAD_INPUT }
+    let m = Machine { bug: known, fixed: fixed != 0, actors: actors.to_u8() }
+    let data = run(m, max_states.to_u64()).encode()
+    let fits = if data.len() < out.len() { data.len() } else { out.len() }
+    for i in 0..fits { out[i] = data[i] }
+    data.len().to_i32()
+}

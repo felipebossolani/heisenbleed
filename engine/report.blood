@@ -1,0 +1,124 @@
+namespace heisenbleed
+
+// The flat list of integers the page reads. `web/js/report.js` decodes it; change both together.
+//
+//   header   HEADER_SIZE integers, see `encode`
+//   states   STATE_SIZE integers each
+//   edges    EDGE_SIZE integers each: from, to, actor, line
+//   witness  edge indexes of the shortest path to the bug
+//   finish   edge indexes of a shortest path to success
+
+pub const FORMAT: i32 = 1
+pub const HEADER_SIZE: u64 = 16
+pub const STATE_SIZE: u64 = 16
+pub const EDGE_SIZE: u64 = 4
+
+pub const PROVED: i32 = 0
+pub const VIOLATED: i32 = 1
+pub const BOUNDED: i32 = 2
+pub const UNKNOWN: i32 = 3
+
+const FLAG_BROKEN: i32 = 1
+const FLAG_STUCK: i32 = 2
+const FLAG_SUCCEEDED: i32 = 4
+
+/// Everything one run finds out.
+pub struct Report {
+    pub machine: Machine
+    pub verdict: i32
+    /// States the explorer checked when it proved the model, straight from its own statistics.
+    pub proved_states: u64
+    /// Whether the graph holds every reachable state.
+    pub complete: bool
+    pub graph: Graph
+    pub layout: Layout
+    pub witness: Vec<u32>
+    pub finish: Vec<u32>
+}
+
+/// Checks `m`, then walks it again with the invariant off to get the full graph.
+pub fn run(m: Machine, max_states: u64) -> Report {
+    let found = verify.spec<Machine, State, Action>(m)
+        .try_explore(.{ name: "heisenbleed", max_states: .Some(max_states), deadlock: m.bug is .Deadlock })
+    let open = Machine { guarded: false, ..m }
+    let full = verify.spec<Machine, State, Action>(open)
+        .try_explore(.{ name: "graph", max_states: .Some(max_states) })
+    let graph = Graph.of(open, full.space)
+    let layout = Layout.of(graph)
+    let verdict = UNKNOWN
+    let proved_states: u64 = 0
+    let witness: Vec<u32> = []
+    match found.verdict {
+        .Proved { stats: .Graph { states, .. } } => {
+            verdict = PROVED
+            proved_states = states
+        },
+        .Violated { witness: .Trace { steps, .. }, .. } => {
+            if graph.follow(steps) is .Some(path) {
+                verdict = VIOLATED
+                witness = path.clone()
+            }
+        },
+        .Bounded { .. } => { verdict = BOUNDED },
+        _ => {},
+    }
+    let finish: Vec<u32> = []
+    for i in 0..graph.states.len() {
+        if m.succeeded(graph.states[i]) {
+            finish = graph.path_to(i)
+            break
+        }
+    }
+    let complete = full.space.is_exhausted()
+    Report { machine: m, verdict, proved_states, complete, graph, layout, witness, finish }
+}
+
+pub fn Report.is_broken(r: Report, i: u64) -> bool {
+    if r.machine.bug is .Deadlock { r.graph.stuck[i] } else { !r.machine.holds(r.graph.states[i]) }
+}
+
+pub fn Report.encode(r: Report) -> Vec<i32> {
+    let g = r.graph
+    let out: Vec<i32> = []
+    out.push(FORMAT)
+    out.push(r.verdict)
+    out.push(g.states.len().to_i32())
+    out.push(g.edges.len().to_i32())
+    out.push(r.layout.widths.len().to_i32())
+    out.push(r.witness.len().to_i32())
+    out.push(r.finish.len().to_i32())
+    out.push(r.proved_states.to_i32())
+    out.push(if r.complete { 1 } else { 0 })
+    out.push(r.machine.actors.to_i32())
+    while out.len() < HEADER_SIZE { out.push(0) }
+    for i in 0..g.states.len() {
+        let s = g.states[i]
+        out.push(g.depth[i].to_i32())
+        out.push(r.layout.x[i])
+        out.push(r.layout.order[i].to_i32())
+        out.push(g.arrival[i].to_i32())
+        out.push(r.flags(i))
+        for slot in 0..3 { out.push(s.shared[slot]) }
+        for actor in 0..MAX_ACTORS { out.push(s.phase[actor.to_u64()].to_i32()) }
+        for actor in 0..MAX_ACTORS {
+            out.push(if actor < r.machine.actors { r.machine.line_of(s, actor).to_i32() } else { 0 })
+        }
+    }
+    for e in g.edges {
+        out.push(e.from.to_i32())
+        out.push(e.to.to_i32())
+        out.push(e.act.actor.to_i32())
+        out.push(e.act.line.to_i32())
+    }
+    for e in r.witness { out.push(e.to_i32()) }
+    for e in r.finish { out.push(e.to_i32()) }
+    out
+}
+
+priv fn Report.flags(r: Report, i: u64) -> i32 {
+    let flags: i32 = 0
+    if r.is_broken(i) { flags |= FLAG_BROKEN }
+    if r.graph.stuck[i] { flags |= FLAG_STUCK }
+    if r.machine.succeeded(r.graph.states[i]) { flags |= FLAG_SUCCEEDED }
+    flags
+}

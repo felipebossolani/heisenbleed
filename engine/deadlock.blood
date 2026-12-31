@@ -1,0 +1,44 @@
+namespace heisenbleed.deadlock
+
+// Every actor is a thread that needs both locks. In the broken version every second thread takes them
+// in the opposite order.
+//
+// broken, A and C        broken, B and D        fixed, everyone
+//   1  lock(orders)        1  lock(stock)         1  lock(orders)
+//   2  lock(stock)         2  lock(orders)        2  lock(stock)
+//   3  work, unlock both   3  work, unlock both   3  work, unlock both
+//   4  all done: exit      4  all done: exit      4  all done: exit
+//
+// Line 4 leaves the state as it is. Without it the explorer could not tell "everyone finished" from
+// "nobody can move"; TLA+ specs add a terminating step for the same reason.
+
+const ORDERS: u64 = 0
+const STOCK: u64 = 1
+
+const NEW: u8 = 0
+const HAS_FIRST: u8 = 1
+const HAS_BOTH: u8 = 2
+const FINISHED: u8 = 3
+
+const FREE: i32 = 0
+
+pub fn next(m: heisenbleed.Machine, s: heisenbleed.State, a: heisenbleed.Action) -> Option<heisenbleed.State> {
+    let phase = s.phase[a.actor.to_u64()]
+    let reversed = !m.fixed && a.actor % 2 == 1
+    let first = if reversed { STOCK } else { ORDERS }
+    let second = if reversed { ORDERS } else { STOCK }
+    let me = a.actor.to_i32() + 1
+    match a.line {
+        1 if phase == NEW && s.shared[first] == FREE => .Some(s.at(a.actor, HAS_FIRST).with(first, me)),
+        2 if phase == HAS_FIRST && s.shared[second] == FREE => .Some(s.at(a.actor, HAS_BOTH).with(second, me)),
+        3 if phase == HAS_BOTH => .Some(s.at(a.actor, FINISHED).with(first, FREE).with(second, FREE)),
+        4 if succeeded(m, s) => .Some(s),
+        _ => .None,
+    }
+}
+
+pub fn succeeded(m: heisenbleed.Machine, s: heisenbleed.State) -> bool {
+    s.count(m.actors, FINISHED) == m.actors
+}
+
+pub fn line_of(phase: u8) -> u8 { phase + 1 }

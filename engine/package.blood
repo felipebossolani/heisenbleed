@@ -1,0 +1,8 @@
+Package {
+    name: "heisenbleed"
+    version: "0.1.0"
+    toolchain: "0.0.28"
+    caps: []
+    deps: [Dep { name: "verify", source: .Blood }]
+    ffi: Ffi { symbols: ["hb_run"] }
+}

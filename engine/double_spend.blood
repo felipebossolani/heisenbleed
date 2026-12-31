@@ -1,0 +1,49 @@
+namespace heisenbleed.double_spend
+
+// Every actor is a withdrawal of the full balance.
+//
+// broken                                  fixed
+//   1  if balance < 100: refuse             1  atomic: if balance < 100: refuse
+//   2  balance -= 100                                  else: balance -= 100
+
+const BALANCE: u64 = 0
+
+const NEW: u8 = 0
+const CHECKED: u8 = 1
+const PAID: u8 = 2
+const REFUSED: u8 = 3
+
+const AMOUNT: i32 = 100
+
+pub fn start() -> heisenbleed.State {
+    let s = heisenbleed.State {}
+    s.with(BALANCE, AMOUNT)
+}
+
+pub fn next(m: heisenbleed.Machine, s: heisenbleed.State, a: heisenbleed.Action) -> Option<heisenbleed.State> {
+    let phase = s.phase[a.actor.to_u64()]
+    let balance = s.shared[BALANCE]
+    if a.line == 1 && phase == NEW {
+        if balance < AMOUNT { return .Some(s.at(a.actor, REFUSED)) }
+        if m.fixed { return .Some(s.at(a.actor, PAID).with(BALANCE, balance - AMOUNT)) }
+        return .Some(s.at(a.actor, CHECKED))
+    }
+    if a.line == 2 && phase == CHECKED {
+        return .Some(s.at(a.actor, PAID).with(BALANCE, balance - AMOUNT))
+    }
+    .None
+}
+
+pub fn holds(s: heisenbleed.State) -> bool { s.shared[BALANCE] >= 0 }
+
+pub fn succeeded(m: heisenbleed.Machine, s: heisenbleed.State) -> bool {
+    s.shared[BALANCE] == 0 && s.count(m.actors, PAID) == 1 && s.count(m.actors, REFUSED) == m.actors - 1
+}
+
+pub fn line_of(phase: u8) -> u8 {
+    match phase {
+        0 => 1,
+        1 => 2,
+        _ => 0,
+    }
+}
