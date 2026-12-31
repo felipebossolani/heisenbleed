@@ -1,0 +1,13 @@
+{
+  "name": "heisenbleed",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tools/build.sh",
+    "start": "node tools/serve.mjs",
+    "test": "tools/test.sh"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

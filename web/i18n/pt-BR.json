@@ -1,0 +1,212 @@
+{
+  "meta": {
+    "title": "Heisenbleed: veja todas as ordens em que seu código pode rodar",
+    "description": "Bugs de concorrência que dá para ver. Cada ordem de execução possível vira um grafo, e o caminho até o bug sangra.",
+    "image-alt": "Um grafo com todas as ordens de execução e o caminho até o bug em vermelho."
+  },
+  "ui": {
+    "skip": "Ir para o grafo",
+    "tagline": "Bugs de concorrência que dá para ver.",
+    "bugs": "Escolha um bug",
+    "language": "Idioma",
+    "sound-on": "Ligar o som",
+    "sound-off": "Desligar o som",
+    "about": "Sobre",
+    "close": "Fechar",
+    "version": "Versão",
+    "broken": "Com bug",
+    "fixed": "Corrigida",
+    "actors": "Rodando juntos",
+    "run": "Rodar todas as ordens",
+    "run-hint": "O computador testa todas as ordens possíveis. Você só assiste.",
+    "running": "Explorando…",
+    "failed": "O verificador não conseguiu iniciar. Recarregue a página para tentar de novo.",
+    "play": "Reproduzir",
+    "pause": "Pausar",
+    "previous": "Passo anterior",
+    "next": "Próximo passo",
+    "step-of": "Passo {step} de {total}",
+    "fit": "Ajustar o grafo à tela",
+    "break": "Quebre você mesmo",
+    "break-short": "Tente quebrar",
+    "share": "Compartilhar",
+    "code": "Código",
+    "code-and-steps": "Código e passos",
+    "steps-bug": "O caminho até o bug",
+    "steps-finish": "Uma ordem que funciona",
+    "start": "Está tudo pronto para começar.",
+    "now": "Neste momento",
+    "growth": "Como isso cresce",
+    "growth-row": "{actors} juntos",
+    "states": { "one": "{count} estado", "other": "{count} estados" },
+    "density": "São estados demais para desenhar um a um: cada faixa mostra quantos existem àquela distância do início.",
+    "graph": "Grafo com todos os estados. Use as setas para andar entre os estados, mais e menos para o zoom e 0 para ajustar."
+  },
+  "state": {
+    "title": "Estado {number}",
+    "start": "O início",
+    "distance": { "one": "a {count} passo do início", "other": "a {count} passos do início" },
+    "values": "Valores",
+    "how": "Como chegar aqui",
+    "broken": "Este é o bug.",
+    "succeeded": "Aqui deu tudo certo.",
+    "line": "linha {line}"
+  },
+  "manual": {
+    "title": "Você escolhe quem roda agora.",
+    "hint": "Tente chegar ao bug.",
+    "hint-fixed": "Tente quebrar a versão corrigida.",
+    "choices": "Quem roda agora?",
+    "run-line": "Rodar {actor}, linha {line}: {code}",
+    "undo": "Desfazer",
+    "restart": "Recomeçar",
+    "leave": "Voltar ao grafo",
+    "taken": { "one": "{count} passo até aqui", "other": "{count} passos até aqui" },
+    "found-shortest": { "one": "Você quebrou em {count} passo, o caminho mais curto que existe.", "other": "Você quebrou em {count} passos, o caminho mais curto que existe." },
+    "found": { "one": "Você quebrou em {count} passo. O caminho mais curto tem {shortest}.", "other": "Você quebrou em {count} passos. O caminho mais curto tem {shortest}." },
+    "survived": "Desta vez não deu bug: todos terminaram. Desfaça e tente outra ordem.",
+    "survived-fixed": "Todos terminaram e nada quebrou. Nenhuma ordem quebra esta versão."
+  },
+  "verdict": {
+    "violated": { "one": "Basta {count} passo. O modelo inteiro tem {states} estados.", "other": "Bastam {count} passos. O modelo inteiro tem {states} estados." },
+    "proved": { "one": "Provado para este modelo: {count} estado, {violations} violações", "other": "Provado para este modelo: {count} estados, {violations} violações" },
+    "not-proved": "Não provado: a busca parou depois de {count} estados",
+    "not-proved-detail": "Há mais estados do que o limite, então ainda pode haver um bug escondido."
+  },
+  "values": {
+    "free": "livre",
+    "yes": "sim",
+    "no": "não",
+    "empty": "vazio",
+    "old": "valor antigo",
+    "new": "valor novo",
+    "queued": "na fila",
+    "taken": "em andamento",
+    "acknowledged": "confirmada"
+  },
+  "share": {
+    "broken": { "one": "{bug}: {states} estados possíveis, e basta {count} passo para quebrar.", "other": "{bug}: {states} estados possíveis, e bastam {count} passos para quebrar." },
+    "fixed": "{bug}, versão corrigida: provado para este modelo, {states} estados e {violations} violações.",
+    "by": "por @felipebossolani",
+    "image-numbers": { "one": "{states} estados · {count} passo até o bug", "other": "{states} estados · {count} passos até o bug" },
+    "copied": "Imagem salva e texto copiado.",
+    "saved": "Imagem salva. Copie o texto abaixo.",
+    "failed": "Não foi possível criar a imagem.",
+    "text": "Texto para compartilhar"
+  },
+  "about": {
+    "title": "Sobre o Heisenbleed",
+    "what": "Alguns bugs só aparecem quando as coisas acontecem numa ordem azarada. Você roda de novo e eles somem. O Heisenbleed testa todas as ordens, então a sorte fica de fora.",
+    "how": "Cada ponto é uma situação em que o programa pode estar. Cada linha é alguém dando um passo. O vermelho é o caminho mais curto até o bug.",
+    "limits": "“Provado para este modelo” quer dizer que todos os estados deste modelo pequeno foram verificados. Isso não diz nada sobre o código fora do modelo.",
+    "made": "Feito com {blood}. Obrigado ao pacote {verify}, que faz a verificação, e à {tla}, pela inspiração. O Heisenbleed não tem vínculo com nenhum dos dois.",
+    "credit": "Criado por {name}",
+    "source": "Código-fonte"
+  },
+  "bugs": {
+    "double-spend": {
+      "name": "Gasto duplo",
+      "story": "A conta tem 100. Cada saque pede tudo, ao mesmo tempo.",
+      "actors": { "withdrawal": "Saque {id}" },
+      "programs": { "withdrawal": "Cada saque" },
+      "fields": { "balance": "Saldo" },
+      "phases": { "new": "ainda não começou", "checked": "viu que há saldo, vai sacar", "paid": "recebeu o dinheiro", "refused": "foi recusado" },
+      "steps": {
+        "enough": "{actor} confere o saldo. Há dinheiro.",
+        "refused": "{actor} confere o saldo. Não há dinheiro, e o saque é recusado.",
+        "withdraw": "{actor} retira 100. Saldo: {balance}.",
+        "check-and-withdraw": "{actor} confere e retira 100 em um único passo. Saldo: {balance}."
+      },
+      "explanation": {
+        "two": "Os dois conferiram o saldo antes que qualquer um sacasse. Saldo: {balance}.",
+        "many": "Dois saques conferiram o saldo antes que qualquer um retirasse o dinheiro. Saldo: {balance}."
+      },
+      "why-fixed": "Conferir e sacar agora são um passo só, então ninguém consegue entrar no meio."
+    },
+    "double-charge": {
+      "name": "Cobrança dupla",
+      "story": "Um pagamento de 100 fica sem resposta, e o app tenta de novo.",
+      "actors": { "attempt": "Tentativa {id}" },
+      "programs": { "attempt": "Cada tentativa" },
+      "fields": { "charged": "Total cobrado", "key-seen": "Chave já usada" },
+      "phases": { "waiting": "ainda não foi enviada", "sent": "está a caminho do servidor", "handled": "foi processada, a resposta está a caminho", "answered": "recebeu a resposta", "timed-out": "expirou, mas ainda pode chegar", "timed-out-handled": "expirou depois de processada" },
+      "steps": {
+        "send": "{actor} é enviada: cobrar 100.",
+        "charge": "O servidor processa: {actor}. Cobra 100. Total cobrado: {charged}.",
+        "skip": "O servidor processa: {actor}. A chave já foi usada, então não cobra nada.",
+        "answer": "Chega a resposta: {actor}. Pronto.",
+        "timeout": "{actor} espera demais e desiste."
+      },
+      "explanation": {
+        "two": "A primeira cobrança passou, mas a resposta demorou demais. A nova tentativa cobrou outra vez. Total cobrado: {charged}.",
+        "many": "A primeira cobrança passou, mas a resposta demorou demais. A nova tentativa cobrou outra vez. Total cobrado: {charged}."
+      },
+      "why-fixed": "Todas as tentativas levam a mesma chave, então o servidor cobra uma vez e ignora as repetições."
+    },
+    "deadlock": {
+      "name": "Deadlock",
+      "story": "Cada thread precisa de duas travas. Algumas pegam na ordem contrária.",
+      "actors": { "orders-first": "Thread {id}", "stock-first": "Thread {id}" },
+      "programs": { "orders-first": "Primeiro pedidos (orders)", "stock-first": "Primeiro estoque (stock)" },
+      "fields": { "orders": "Trava de pedidos", "stock": "Trava de estoque" },
+      "phases": { "new": "não tem nenhuma trava", "has-first": "tem uma trava, precisa da outra", "has-both": "tem as duas travas", "finished": "terminou" },
+      "steps": {
+        "lock-orders": "{actor} trava os pedidos.",
+        "lock-stock": "{actor} trava o estoque.",
+        "unlock": "{actor} faz o trabalho e solta as duas travas.",
+        "exit": "Todas terminaram."
+      },
+      "explanation": {
+        "two": "Cada thread segura a trava de que a outra precisa. Nenhuma das duas sai mais do lugar.",
+        "many": "Duas threads seguram, cada uma, a trava de que a outra precisa. Ninguém sai mais do lugar."
+      },
+      "why-fixed": "Todas pegam as travas na mesma ordem, então nunca se forma um círculo de espera."
+    },
+    "stale-cache": {
+      "name": "Cache velho",
+      "story": "Alguém atualiza um valor enquanto leitores preenchem o cache.",
+      "actors": { "reader": "Leitor {id}", "writer": "Escritor {id}" },
+      "programs": { "reader": "Cada leitor", "writer": "O escritor" },
+      "fields": { "database": "Banco de dados", "cache": "Cache", "version": "Versão do cache" },
+      "phases": { "start": "ainda não começou", "missed": "encontrou o cache vazio", "has-old": "está com o valor antigo na mão", "has-new": "está com o valor novo na mão", "done": "terminou", "before-write": "ainda não gravou", "written": "gravou o valor novo, falta limpar o cache" },
+      "steps": {
+        "miss": "{actor} olha o cache. Está vazio.",
+        "hit": "{actor} encontra um valor no cache e o devolve.",
+        "read-old": "{actor} lê o valor antigo no banco.",
+        "read-new": "{actor} lê o valor novo no banco.",
+        "fill-old": "{actor} põe o valor antigo no cache.",
+        "fill-new": "{actor} põe o valor novo no cache.",
+        "rejected": "{actor} vê que a versão mudou e não mexe no cache.",
+        "write": "{actor} grava o valor novo no banco.",
+        "clear": "{actor} limpa o cache.",
+        "clear-and-bump": "{actor} limpa o cache e aumenta a versão."
+      },
+      "explanation": {
+        "two": "O leitor pegou o valor antigo e só o colocou no cache depois que o escritor já tinha limpado tudo. Agora o cache fica errado.",
+        "many": "Um leitor pegou o valor antigo e só o colocou no cache depois que o escritor já tinha limpado tudo. Agora o cache fica errado."
+      },
+      "why-fixed": "O leitor só preenche o cache se a versão não mudou desde a leitura, então valores antigos ficam de fora."
+    },
+    "lost-job": {
+      "name": "Tarefa perdida",
+      "story": "Uma tarefa na fila, vários workers, e qualquer um pode cair.",
+      "actors": { "worker": "Worker {id}" },
+      "programs": { "worker": "Cada worker" },
+      "fields": { "job": "Tarefa", "times-done": "Vezes feita" },
+      "phases": { "idle": "está parado", "has-job": "pegou a tarefa", "acked": "disse que terminou, mas ainda não fez", "did-job": "fez a tarefa, falta avisar", "finished": "terminou", "crashed": "caiu" },
+      "steps": {
+        "take": "{actor} pega a tarefa.",
+        "ack": "{actor} avisa à fila que a tarefa está feita.",
+        "do": "{actor} faz a tarefa.",
+        "skip": "{actor} vê que a tarefa já foi feita e não repete.",
+        "crash-returned": "{actor} cai. A fila pega a tarefa de volta.",
+        "crash-lost": "{actor} cai. A fila acha que a tarefa está feita."
+      },
+      "explanation": {
+        "two": "O worker avisou que a tarefa estava feita antes de fazê-la, e caiu. Ninguém nunca vai fazer essa tarefa.",
+        "many": "O worker avisou que a tarefa estava feita antes de fazê-la, e caiu. Ninguém nunca vai fazer essa tarefa."
+      },
+      "why-fixed": "A tarefa só é confirmada depois de feita. Se um worker cai, outro assume, e repetir não muda nada."
+    }
+  }
+}

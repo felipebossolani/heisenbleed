@@ -1,0 +1,212 @@
+{
+  "meta": {
+    "title": "Heisenbleed: see every order your code can run in",
+    "description": "Concurrency bugs, made visible. Every possible execution order becomes a graph, and the path to the bug bleeds.",
+    "image-alt": "A graph of every execution order, with the path to the bug in red."
+  },
+  "ui": {
+    "skip": "Skip to the graph",
+    "tagline": "Concurrency bugs, made visible.",
+    "bugs": "Choose a bug",
+    "language": "Language",
+    "sound-on": "Turn sound on",
+    "sound-off": "Turn sound off",
+    "about": "About",
+    "close": "Close",
+    "version": "Version",
+    "broken": "Broken",
+    "fixed": "Fixed",
+    "actors": "Running at once",
+    "run": "Run every order",
+    "run-hint": "The computer tries every possible order. You watch.",
+    "running": "Exploring…",
+    "failed": "The checker could not start. Reload the page to try again.",
+    "play": "Play",
+    "pause": "Pause",
+    "previous": "Previous step",
+    "next": "Next step",
+    "step-of": "Step {step} of {total}",
+    "fit": "Fit the graph to the screen",
+    "break": "Break it yourself",
+    "break-short": "Break it",
+    "share": "Share",
+    "code": "Code",
+    "code-and-steps": "Code and steps",
+    "steps-bug": "The path to the bug",
+    "steps-finish": "One order that works",
+    "start": "Everything is about to start.",
+    "now": "Right now",
+    "growth": "How fast it grows",
+    "growth-row": "{actors} at once",
+    "states": { "one": "{count} state", "other": "{count} states" },
+    "density": "Too many states to draw one by one: each band shows how many there are at that distance from the start.",
+    "graph": "Graph of every state. Use the arrow keys to move between states, plus and minus to zoom, 0 to fit."
+  },
+  "state": {
+    "title": "State {number}",
+    "start": "The start",
+    "distance": { "one": "{count} step from the start", "other": "{count} steps from the start" },
+    "values": "Values",
+    "how": "How to get here",
+    "broken": "This is the bug.",
+    "succeeded": "Everything worked out here.",
+    "line": "line {line}"
+  },
+  "manual": {
+    "title": "You choose who runs next.",
+    "hint": "Try to reach the bug.",
+    "hint-fixed": "Try to break the fixed version.",
+    "choices": "Who runs next?",
+    "run-line": "Run {actor}, line {line}: {code}",
+    "undo": "Undo",
+    "restart": "Start over",
+    "leave": "Back to the graph",
+    "taken": { "one": "{count} step so far", "other": "{count} steps so far" },
+    "found-shortest": { "one": "You broke it in {count} step, the shortest way there is.", "other": "You broke it in {count} steps, the shortest way there is." },
+    "found": { "one": "You broke it in {count} step. The shortest way takes {shortest}.", "other": "You broke it in {count} steps. The shortest way takes {shortest}." },
+    "survived": "No bug this time: everyone finished. Undo and try another order.",
+    "survived-fixed": "Everyone finished and nothing broke. No order breaks this version."
+  },
+  "verdict": {
+    "violated": { "one": "{count} step is enough. The whole model has {states} states.", "other": "{count} steps are enough. The whole model has {states} states." },
+    "proved": { "one": "Proved for this model: {count} state, {violations} violations", "other": "Proved for this model: {count} states, {violations} violations" },
+    "not-proved": "Not proved: the search stopped after {count} states",
+    "not-proved-detail": "There are more states than the limit, so a bug could still be hiding."
+  },
+  "values": {
+    "free": "free",
+    "yes": "yes",
+    "no": "no",
+    "empty": "empty",
+    "old": "old value",
+    "new": "new value",
+    "queued": "in the queue",
+    "taken": "taken",
+    "acknowledged": "acknowledged"
+  },
+  "share": {
+    "broken": { "one": "{bug}: {states} possible states, and {count} step is enough to break it.", "other": "{bug}: {states} possible states, and {count} steps are enough to break it." },
+    "fixed": "{bug}, fixed: proved for this model, {states} states and {violations} violations.",
+    "by": "by @felipebossolani",
+    "image-numbers": { "one": "{states} states · {count} step to the bug", "other": "{states} states · {count} steps to the bug" },
+    "copied": "Image saved and text copied.",
+    "saved": "Image saved. Copy the text below.",
+    "failed": "Could not create the image.",
+    "text": "Text to share"
+  },
+  "about": {
+    "title": "About Heisenbleed",
+    "what": "Some bugs only show up when things happen in an unlucky order. Run the code again and they are gone. Heisenbleed tries every order, so luck has nothing to do with it.",
+    "how": "Each dot is one situation the program can be in. Each line is one actor taking one step. Red is the shortest way to the bug.",
+    "limits": "“Proved for this model” means every state of this small model was checked. It does not say anything about code outside the model.",
+    "made": "Made with {blood}. Thanks to its {verify} package, which does the checking, and to {tla} for the inspiration. Heisenbleed is not affiliated with either.",
+    "credit": "Created by {name}",
+    "source": "Source code"
+  },
+  "bugs": {
+    "double-spend": {
+      "name": "Double Spend",
+      "story": "The account has 100. Each withdrawal asks for all of it, at the same time.",
+      "actors": { "withdrawal": "Withdrawal {id}" },
+      "programs": { "withdrawal": "Each withdrawal" },
+      "fields": { "balance": "Balance" },
+      "phases": { "new": "has not started", "checked": "saw enough money, about to withdraw", "paid": "got the money", "refused": "was refused" },
+      "steps": {
+        "enough": "{actor} checks the balance. There is enough.",
+        "refused": "{actor} checks the balance. Not enough, so it is refused.",
+        "withdraw": "{actor} takes 100. Balance: {balance}.",
+        "check-and-withdraw": "{actor} checks and takes 100 in a single step. Balance: {balance}."
+      },
+      "explanation": {
+        "two": "Both checked the balance before either one withdrew. Balance: {balance}.",
+        "many": "Two withdrawals checked the balance before either one withdrew. Balance: {balance}."
+      },
+      "why-fixed": "Checking and withdrawing are now one step, so nobody can slip in between."
+    },
+    "double-charge": {
+      "name": "Double Charge",
+      "story": "A payment of 100 gets no answer in time, so the app tries again.",
+      "actors": { "attempt": "Attempt {id}" },
+      "programs": { "attempt": "Each attempt" },
+      "fields": { "charged": "Total charged", "key-seen": "Key already used" },
+      "phases": { "waiting": "has not been sent", "sent": "is on its way to the server", "handled": "was handled, answer on its way", "answered": "got its answer", "timed-out": "timed out, but may still arrive", "timed-out-handled": "timed out after being handled" },
+      "steps": {
+        "send": "{actor} is sent: charge 100.",
+        "charge": "The server handles {actor} and charges 100. Total charged: {charged}.",
+        "skip": "The server handles {actor}, sees a key it already used and charges nothing.",
+        "answer": "The answer to {actor} arrives. Done.",
+        "timeout": "{actor} waits too long and gives up."
+      },
+      "explanation": {
+        "two": "The first charge went through, but its answer took too long. The retry charged again. Total charged: {charged}.",
+        "many": "The first charge went through, but its answer took too long. The retry charged again. Total charged: {charged}."
+      },
+      "why-fixed": "Every attempt carries the same key, so the server charges once and ignores the repeats."
+    },
+    "deadlock": {
+      "name": "Deadlock",
+      "story": "Every thread needs two locks. Some take them in the opposite order.",
+      "actors": { "orders-first": "Thread {id}", "stock-first": "Thread {id}" },
+      "programs": { "orders-first": "Orders first", "stock-first": "Stock first" },
+      "fields": { "orders": "Orders lock", "stock": "Stock lock" },
+      "phases": { "new": "holds no lock", "has-first": "holds one lock, needs the other", "has-both": "holds both locks", "finished": "is done" },
+      "steps": {
+        "lock-orders": "{actor} locks orders.",
+        "lock-stock": "{actor} locks stock.",
+        "unlock": "{actor} does its work and unlocks both.",
+        "exit": "Everyone is done."
+      },
+      "explanation": {
+        "two": "Each thread holds the lock the other one needs. Neither can ever move again.",
+        "many": "Two threads each hold the lock the other one needs. Nobody can ever move again."
+      },
+      "why-fixed": "Everyone takes the locks in the same order, so nobody can hold one while waiting for the other in a circle."
+    },
+    "stale-cache": {
+      "name": "Stale Cache",
+      "story": "One writer updates a value while readers are filling the cache.",
+      "actors": { "reader": "Reader {id}", "writer": "Writer {id}" },
+      "programs": { "reader": "Each reader", "writer": "The writer" },
+      "fields": { "database": "Database", "cache": "Cache", "version": "Cache version" },
+      "phases": { "start": "has not started", "missed": "found the cache empty", "has-old": "is holding the old value", "has-new": "is holding the new value", "done": "is done", "before-write": "has not written yet", "written": "wrote the new value, cache not cleared yet" },
+      "steps": {
+        "miss": "{actor} looks in the cache. It is empty.",
+        "hit": "{actor} finds a value in the cache and returns it.",
+        "read-old": "{actor} reads the old value from the database.",
+        "read-new": "{actor} reads the new value from the database.",
+        "fill-old": "{actor} puts the old value in the cache.",
+        "fill-new": "{actor} puts the new value in the cache.",
+        "rejected": "{actor} sees that the version changed and leaves the cache alone.",
+        "write": "{actor} saves the new value in the database.",
+        "clear": "{actor} clears the cache.",
+        "clear-and-bump": "{actor} clears the cache and raises its version."
+      },
+      "explanation": {
+        "two": "The reader picked up the old value, and put it in the cache after the writer had cleared it. The cache now stays wrong.",
+        "many": "A reader picked up the old value, and put it in the cache after the writer had cleared it. The cache now stays wrong."
+      },
+      "why-fixed": "A reader only fills the cache if its version has not changed since the read, so old values are left out."
+    },
+    "lost-job": {
+      "name": "Lost Job",
+      "story": "One job in the queue, several workers, and any of them can crash.",
+      "actors": { "worker": "Worker {id}" },
+      "programs": { "worker": "Each worker" },
+      "fields": { "job": "Job", "times-done": "Times done" },
+      "phases": { "idle": "is idle", "has-job": "took the job", "acked": "said it was done, but has not done it", "did-job": "did the job, has not said so yet", "finished": "is done", "crashed": "crashed" },
+      "steps": {
+        "take": "{actor} takes the job.",
+        "ack": "{actor} tells the queue the job is done.",
+        "do": "{actor} does the job.",
+        "skip": "{actor} sees the job was already done and skips it.",
+        "crash-returned": "{actor} crashes. The queue takes the job back.",
+        "crash-lost": "{actor} crashes. The queue thinks the job is done."
+      },
+      "explanation": {
+        "two": "The worker said the job was done before doing it, then crashed. Nobody will ever do it.",
+        "many": "The worker said the job was done before doing it, then crashed. Nobody will ever do it."
+      },
+      "why-fixed": "The job is only acknowledged after it is done. If a worker crashes, another one gets it, and doing it twice changes nothing."
+    }
+  }
+}

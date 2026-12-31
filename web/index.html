@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Heisenbleed: see every order your code can run in</title>
+  <meta name="description" content="Concurrency bugs, made visible. Every possible execution order becomes a graph, and the path to the bug bleeds.">
+  <meta name="author" content="Felipe Bossolani">
+  <meta name="theme-color" content="#0b090d">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Heisenbleed">
+  <meta property="og:title" content="Heisenbleed: see every order your code can run in">
+  <meta property="og:description" content="Concurrency bugs, made visible. Every possible execution order becomes a graph, and the path to the bug bleeds.">
+  <meta property="og:url" content="https://felipebossolani.github.io/heisenbleed/">
+  <meta property="og:image" content="https://felipebossolani.github.io/heisenbleed/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="675">
+  <meta property="og:image:alt" content="A graph of every execution order, with the path to the bug in red.">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@felipebossolani">
+  <meta name="twitter:creator" content="@felipebossolani">
+  <meta name="twitter:title" content="Heisenbleed: see every order your code can run in">
+  <meta name="twitter:description" content="Concurrency bugs, made visible. Every possible execution order becomes a graph, and the path to the bug bleeds.">
+  <meta name="twitter:image" content="https://felipebossolani.github.io/heisenbleed/og.png">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="modulepreload" href="js/app.js">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <svg hidden>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.5c4.2 6 6.8 9.2 6.8 12.7a6.8 6.8 0 0 1-13.6 0C5.2 11.7 7.8 8.5 12 2.5z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.3 12 2.6 2.6 4.9-5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.3 9.5a2.7 2.7 0 1 1 4 2.4c-.9.5-1.3 1-1.3 2M12 17v.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M12 5v14M12 9 6 14.5M12 9l6 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="5" r="2.3"/><circle cx="6" cy="15" r="2.3"/><circle cx="18" cy="15" r="2.3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.6.6 0 0 0 .9.5l11-6.8a.6.6 0 0 0 0-1l-11-6.8a.6.6 0 0 0-.9.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-forward" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-about" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.5M12 7.5v.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></symbol>
+    <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+  </svg>
+
+  <a class="skip" href="#graph" data-i18n="ui.skip"></a>
+
+  <header class="bar">
+    <h1 class="brand"><svg aria-hidden="true"><use href="#i-drop"/></svg>Heisenbleed</h1>
+    <div class="tools">
+      <div class="languages" role="group" data-i18n-label="ui.language" id="languages"></div>
+      <button class="icon" id="sound" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mute"/></svg></button>
+      <button class="icon" id="about-open" type="button" data-i18n-label="ui.about"><svg aria-hidden="true"><use href="#i-about"/></svg></button>
+    </div>
+    <nav class="bugs" data-i18n-label="ui.bugs" id="bugs" data-scrolls></nav>
+  </header>
+
+  <main id="main">
+    <section class="stage">
+      <div class="intro">
+        <p class="story" id="story"></p>
+        <div class="controls">
+          <div class="switch" role="group" data-i18n-label="ui.version" id="versions">
+            <button type="button" data-version="broken" data-i18n="ui.broken"></button>
+            <button type="button" data-version="fixed" data-i18n="ui.fixed"></button>
+          </div>
+          <label class="actors">
+            <span data-i18n="ui.actors"></span>
+            <input type="range" id="actors" min="2" max="4" step="1" value="2">
+            <output id="actors-value" for="actors">2</output>
+          </label>
+        </div>
+      </div>
+
+      <div class="verdict" id="verdict" data-tone="none">
+        <svg aria-hidden="true"><use href="#i-drop"/></svg>
+        <div aria-live="polite" id="verdict-text">
+          <p class="verdict-title" id="verdict-title"></p>
+          <p class="verdict-detail" id="verdict-detail"></p>
+        </div>
+      </div>
+
+      <div class="canvas-box">
+        <canvas id="graph" tabindex="0" role="application" data-i18n-label="ui.graph" aria-describedby="live"></canvas>
+        <p class="counter" id="counter" aria-hidden="true"></p>
+        <p class="note" id="density" data-i18n="ui.density" hidden></p>
+        <div class="launch" id="launch">
+          <button class="primary" id="run" type="button" data-i18n="ui.run"></button>
+          <p data-i18n="ui.run-hint"></p>
+        </div>
+        <section class="card" id="card" hidden aria-labelledby="card-title">
+          <header>
+            <h2 id="card-title" tabindex="-1"></h2>
+            <button class="icon" id="card-close" type="button" data-i18n-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+          </header>
+          <p class="card-note" id="card-note"></p>
+          <h3 data-i18n="state.values"></h3>
+          <dl class="values" id="card-values"></dl>
+          <h3 id="card-how-title" data-i18n="state.how"></h3>
+          <ol class="how" id="card-how"></ol>
+        </section>
+      </div>
+
+      <div class="dock" id="dock">
+        <div class="player" id="player">
+          <button class="icon" id="previous" type="button" data-i18n-label="ui.previous"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+          <button class="icon play" id="play" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
+          <button class="icon" id="next" type="button" data-i18n-label="ui.next"><svg aria-hidden="true"><use href="#i-forward"/></svg></button>
+          <p class="step" id="step" aria-live="polite"></p>
+        </div>
+        <div class="actions">
+          <button class="icon" id="fit" type="button" data-i18n-label="ui.fit"><svg aria-hidden="true"><use href="#i-fit"/></svg></button>
+          <button class="action" id="break" type="button"><svg aria-hidden="true"><use href="#i-hand"/></svg><span class="long" data-i18n="ui.break"></span><span class="short" data-i18n="ui.break-short"></span></button>
+          <button class="action" id="share" type="button"><svg aria-hidden="true"><use href="#i-share"/></svg><span data-i18n="ui.share"></span></button>
+        </div>
+      </div>
+
+      <section class="manual" id="manual" hidden data-i18n-label="ui.break">
+        <div class="choices" id="choices" role="group" data-i18n-label="manual.choices"></div>
+        <div class="manual-tools">
+          <button class="action" id="undo" type="button" data-i18n="manual.undo"></button>
+          <button class="action" id="restart" type="button" data-i18n="manual.restart"></button>
+          <button class="action" id="leave" type="button" data-i18n="manual.leave"></button>
+        </div>
+      </section>
+    </section>
+
+    <aside class="sheet" id="sheet" data-i18n-label="ui.code-and-steps">
+      <button class="handle" id="handle" type="button" aria-expanded="false" aria-controls="sheet-body"><span data-i18n="ui.code-and-steps"></span></button>
+      <div class="sheet-body" id="sheet-body">
+        <section>
+          <h2 data-i18n="ui.code"></h2>
+          <div class="programs" id="programs"></div>
+        </section>
+        <section>
+          <h2 data-i18n="ui.now"></h2>
+          <dl class="values" id="values"></dl>
+        </section>
+        <section id="steps-section" hidden>
+          <h2 id="steps-title"></h2>
+          <ol class="steps" id="steps"></ol>
+        </section>
+        <section>
+          <h2 data-i18n="ui.growth"></h2>
+          <ul class="growth" id="growth"></ul>
+        </section>
+        <footer class="credits">
+          <p data-credit></p>
+          <a class="icon" href="https://x.com/felipebossolani" target="_blank" rel="noopener" aria-label="X: @felipebossolani"><svg aria-hidden="true"><use href="#i-x"/></svg></a>
+          <a class="icon" href="https://github.com/felipebossolani" target="_blank" rel="noopener" aria-label="GitHub: felipebossolani"><svg aria-hidden="true"><use href="#i-github"/></svg></a>
+        </footer>
+      </div>
+    </aside>
+  </main>
+
+  <p class="sr" id="live" aria-live="polite"></p>
+  <p class="toast" id="toast" role="status" hidden></p>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <header>
+      <h2 id="about-title" data-i18n="about.title"></h2>
+      <button class="icon" type="button" data-close data-i18n-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <p data-i18n="about.what"></p>
+    <p data-i18n="about.how"></p>
+    <p data-i18n="about.limits"></p>
+    <p id="about-made"></p>
+    <div class="credits">
+      <p data-credit></p>
+      <a class="icon" href="https://x.com/felipebossolani" target="_blank" rel="noopener" aria-label="X: @felipebossolani"><svg aria-hidden="true"><use href="#i-x"/></svg></a>
+      <a class="icon" href="https://github.com/felipebossolani" target="_blank" rel="noopener" aria-label="GitHub: felipebossolani"><svg aria-hidden="true"><use href="#i-github"/></svg></a>
+    </div>
+  </dialog>
+
+  <dialog id="share-box" aria-labelledby="share-title">
+    <header>
+      <h2 id="share-title" data-i18n="share.text"></h2>
+      <button class="icon" type="button" data-close data-i18n-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <p id="share-note" data-i18n="share.saved"></p>
+    <textarea id="share-text" readonly rows="6" aria-labelledby="share-title"></textarea>
+  </dialog>
+</body>
+</html>
