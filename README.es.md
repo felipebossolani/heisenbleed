@@ -56,3 +56,7 @@ npm test
 Creado por Felipe Bossolani · [X](https://x.com/felipebossolani) · [GitHub](https://github.com/felipebossolani)
 
 Hecho con [Blood](https://github.com/anomalyco/blood). Gracias a su paquete `verify`, que hace la verificación, y a [TLA+](https://en.wikipedia.org/wiki/TLA%2B) por la inspiración. Heisenbleed no tiene relación con ninguno de los dos.
+
+## Licencia
+
+[MIT](LICENSE), copyright 2026 Felipe Bossolani. El código y los iconos de terceros conservan sus propias licencias, que están en [`web/third-party-licenses.txt`](web/third-party-licenses.txt).
