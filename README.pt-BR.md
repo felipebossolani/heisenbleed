@@ -4,6 +4,8 @@
 
 Bugs de concorrência que dá para ver. Cada ordem de execução possível vira um grafo, e o caminho até o bug sangra.
 
+**[Abrir o Heisenbleed](https://felipebossolani.github.io/heisenbleed/?lang=pt-BR)**
+
 ![O grafo do gasto duplo, com o caminho até o bug em vermelho](web/og.png)
 
 Alguns bugs só aparecem quando as coisas acontecem numa ordem azarada. O Heisenbleed testa todas as ordens, mostra a mais curta que quebra e depois mostra a versão corrigida sendo provada para o mesmo modelo pequeno.

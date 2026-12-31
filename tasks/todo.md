@@ -5,7 +5,7 @@
 - [x] Stage 2: the other four bugs
 - [x] Stage 3: Break It Yourself, actors slider, deep links, sharing, touch, languages, credits
 - [x] Stage 4: visual polish, optional sound, shareable image
-- [ ] Stage 5: public repo and GitHub Pages (needs explicit approval)
+- [x] Stage 5: public repo and GitHub Pages
 
 ## Review
 

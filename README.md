@@ -4,6 +4,8 @@
 
 Concurrency bugs, made visible. Every possible execution order becomes a graph, and the path to the bug bleeds.
 
+**[Open Heisenbleed](https://felipebossolani.github.io/heisenbleed/)**
+
 ![The Double Spend graph, with the path to the bug in red](web/og.png)
 
 Some bugs only show up when things happen in an unlucky order. Heisenbleed tries every order, shows the shortest one that breaks, and then shows the fixed version being proved for the same small model.

@@ -4,6 +4,8 @@
 
 Errores de concurrencia que se pueden ver. Cada orden de ejecución posible se convierte en un grafo, y el camino hasta el error sangra.
 
+**[Abrir Heisenbleed](https://felipebossolani.github.io/heisenbleed/?lang=es)**
+
 ![El grafo del doble gasto, con el camino hasta el error en rojo](web/og.png)
 
 Algunos errores solo aparecen cuando las cosas pasan en un orden desafortunado. Heisenbleed prueba todos los órdenes, muestra el más corto que falla y luego muestra cómo la versión corregida queda demostrada para el mismo modelo pequeño.
