@@ -118,6 +118,22 @@ a { color: inherit; }
   background: var(--text);
 }
 .tools { order: 1; display: flex; align-items: center; }
+.source {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-right: 8px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--soft);
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.source svg { width: 17px; height: 17px; }
+.source:hover { color: var(--text); background: #ffffff0d; }
 .languages { display: flex; margin-right: 6px; }
 .languages button {
   min-width: 40px;
@@ -541,9 +557,16 @@ textarea { width: 100%; padding: 10px; background: var(--ground); border: 1px so
   body:has(.sheet.open) .canvas-box { min-height: 120px; }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .brand { font-size: 18px; }
-  .languages button { min-width: 34px; }
+  .languages button { min-width: 30px; }
+  .bar .icon, .source { width: 36px; }
+  .source { padding: 0; margin: 0; }
+  .source svg { width: 19px; height: 19px; }
+  .source span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+@media (max-width: 380px) {
   .action { padding: 0 9px; gap: 6px; font-size: 14px; }
   .dock .icon { width: 38px; }
   .dock { padding: 2px 6px 6px; gap: 2px; }

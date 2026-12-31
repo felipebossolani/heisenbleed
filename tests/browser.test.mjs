@@ -290,6 +290,16 @@ describe('page', { concurrency: 6 }, () => {
     }
   }));
 
+  for (const [name, size] of [['desktop', DESKTOP], ['phone', NARROW]]) {
+    test(`the source code is one click away at the top: ${name}`, () => visit('?lang=pt-BR', size, async (page) => {
+      const link = page.getByRole('link', { name: 'Código-fonte' });
+      assert.equal(await link.getAttribute('href'), 'https://github.com/felipebossolani/heisenbleed');
+      assert.equal(await link.getAttribute('rel'), 'noopener');
+      const [box, brand] = [await link.boundingBox(), await page.locator('.brand').boundingBox()];
+      assert.ok(box.y < 50 && box.y < brand.y + brand.height, 'on the first row');
+    }));
+  }
+
   test('the biggest model never freezes the page', () => visit('?bug=stale-cache&actors=4&version=fixed', DESKTOP, async (page) => {
     await page.evaluate(() => {
       window.longest = 0;
