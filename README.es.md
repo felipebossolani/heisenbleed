@@ -6,7 +6,9 @@ Errores de concurrencia que se pueden ver. Cada orden de ejecución posible se c
 
 **[Abrir Heisenbleed](https://felipebossolani.github.io/heisenbleed/?lang=es)**
 
-![El grafo del doble gasto, con el camino hasta el error en rojo](web/og.png)
+[![Tres errores en Heisenbleed: con un clic, a mano y con más lectores](web/media/heisenbleed.gif)](https://felipebossolani.github.io/heisenbleed/media/heisenbleed.mp4)
+
+Haz clic para ver el video de 41 segundos (en inglés).
 
 Algunos errores solo aparecen cuando las cosas pasan en un orden desafortunado. Heisenbleed prueba todos los órdenes, muestra el más corto que falla y luego muestra cómo la versión corregida queda demostrada para el mismo modelo pequeño.
 
