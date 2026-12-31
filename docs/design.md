@@ -2,7 +2,7 @@
 
 ## References, in short
 
-All three were read before the models were written. Both Wikipedia links loaded.
+Read before the models were written. Both Wikipedia links loaded, but the tool that fetched them cut the long articles short, so those two summaries cover only the part that was read.
 
 **[`pkg/verify/README.md`](https://github.com/anomalyco/blood)**. A model is a start state, a set of actions, a step function and an invariant. The checker walks every reachable state breadth first, so the first violation it meets has a shortest path, returned as a `Trace`. Verdicts are `Proved`, `Bounded`, `Sampled`, `Violated` or `Unknown`. `Bounded` and `Sampled` are never proofs. A state with no legal action is a deadlock when the `deadlock` option is on.
 
